@@ -328,6 +328,68 @@ async function saveEdit() {
   toast('수정했어요');
 }
 
+/* ───────── 보관한 쿠폰을 이미지 파일로 내려받기 ───────── */
+
+/* Blob의 실제 MIME 타입에 맞는 확장자 */
+function imageExt(blob) {
+  const type = ((blob && blob.type) || '').toLowerCase();
+  const known = {
+    'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',
+    'image/gif': 'gif', 'image/bmp': 'bmp', 'image/avif': 'avif', 'image/heic': 'heic',
+    'image/heif': 'heif', 'image/tiff': 'tiff', 'image/svg+xml': 'svg'
+  };
+  if (known[type]) return known[type];
+  const sub = type.indexOf('image/') === 0 ? type.slice(6).replace(/[^a-z0-9]/g, '') : '';
+  return sub || 'jpg';
+}
+
+/* 파일 이름: "상품명_2026.12.25.jpg" — 기기에서 못 쓰는 글자는 걸러 낸다 */
+function downloadName(item, ext) {
+  const safe = String(item.name || '')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[.\s]+|[.\s]+$/g, '');
+  let base = safe || '기프티콘';
+  if (base.length > 40) base = base.slice(0, 40).trim();
+  const date = parseYmd(item.expiry) ? '_' + item.expiry.replace(/-/g, '.') : '';
+  return base + date + '.' + ext;
+}
+
+async function downloadItem(id) {
+  const item = state.items.find((it) => it.id === id);
+  if (!item || !item.blob) { toast('사진을 찾지 못했어요'); return; }
+
+  let blob = item.blob;
+  if (!(blob instanceof Blob) || !blob.size) { toast('사진을 찾지 못했어요'); return; }
+  if (!blob.type) blob = new Blob([blob], { type: 'image/jpeg' });
+
+  const filename = downloadName(item, imageExt(blob));
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+
+  try {
+    if (typeof a.download === 'undefined' || typeof a.click !== 'function') {
+      // 다운로드 속성을 지원하지 않는 예전 브라우저: 새 창에 띄워 길게 눌러 저장
+      window.open(url, '_blank');
+    } else {
+      a.click();
+    }
+    toast('이미지로 저장했어요 · ' + filename);
+  } catch (err) {
+    console.warn('다운로드 실패', err);
+    window.open(url, '_blank');
+    toast('새 창에서 사진을 길게 눌러 저장해 주세요');
+  } finally {
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+}
+
 /* ───────── 사용완료(삭제) + 되돌리기 ───────── */
 let undoTimer = null;
 
@@ -879,6 +941,7 @@ function bind() {
   });
 
   $('modal-close').addEventListener('click', closeModal);
+  $('btn-download').addEventListener('click', () => { if (state.openId) downloadItem(state.openId); });
   $('btn-use').addEventListener('click', () => { if (state.openId) markUsed(state.openId); });
   $('modal-edit').addEventListener('click', openEdit);
   $('edit-cancel').addEventListener('click', () => {

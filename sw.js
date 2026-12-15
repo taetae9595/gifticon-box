@@ -1,12 +1,12 @@
 /* 내 기프티콘함 — 오프라인에서도 열리도록 앱 껍데기를 캐시한다.
    사진·정보는 IndexedDB에 있고, 여기서는 화면 파일만 다룬다. */
-const CACHE = 'gifticon-box-v2';
+const CACHE = 'gifticon-box-v3';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=2',
-  './app.js?v=2',
-  './ocr-date.js?v=2',
+  './styles.css?v=3',
+  './app.js?v=3',
+  './ocr-date.js?v=3',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
