@@ -379,7 +379,7 @@ async function downloadItem(id) {
     } else {
       a.click();
     }
-    toast('이미지로 저장했어요 · ' + filename);
+    toast('이미지로 저장했어요');
   } catch (err) {
     console.warn('다운로드 실패', err);
     window.open(url, '_blank');
